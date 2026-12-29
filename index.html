@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Ruota della Fortuna v.3 2026</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --accent: #eab308;
+            --accent-hover: #ca8a04;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --board-tile: #ffffff;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header compatto */
+        header {
+            background: #020617;
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--accent);
+            height: 46px;
+            flex-shrink: 0;
+        }
+
+        header h1 {
+            color: var(--accent);
+            font-size: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* Schermata Setup centrata */
+        #setup-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: var(--panel-bg);
+            margin: 20px auto;
+            padding: 30px 50px;
+            border-radius: 12px;
+            max-width: 500px;
+            max-height: 450px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+        }
+
+        .setup-group {
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        input, select, button {
+            padding: 8px 14px;
+            font-size: 15px;
+            border-radius: 6px;
+            border: none;
+            margin: 4px;
+        }
+
+        input {
+            background: #334155;
+            color: white;
+            border: 1px solid #475569;
+        }
+
+        button {
+            background-color: var(--accent);
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        button:disabled {
+            background-color: #334155;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        button.danger { background-color: var(--danger); color: white; }
+        button.success { background-color: var(--success); color: white; }
+
+        /* Layout Principale Split-Screen */
+        #game-screen {
+            display: none;
+            flex: 1;
+            height: calc(100vh - 46px);
+            width: 100%;
+            flex-direction: row;
+            padding: 12px 16px;
+            gap: 16px;
+        }
+
+        /* Colonna Sinistra: Tabellone, Giocatori, Controlli e Tastiera */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: var(--panel-bg);
+            border-radius: 10px;
+            padding: 12px 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            min-width: 0;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .category-banner {
+            background: #0284c7;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 15px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        /* Giocatori compatti sulla riga superiore */
+        .players-bar {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
+        .player-card {
+            background: #334155;
+            padding: 6px 14px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .player-card.active {
+            border-color: var(--accent);
+            background: #1e3a8a;
+        }
+
+        .player-name {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .player-score {
+            font-size: 16px;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        /* Tabellone compatto */
+        .board {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: center;
+            gap: 6px;
+            background: #0f172a;
+            padding: 14px 10px;
+            border-radius: 8px;
+            border: 2px solid var(--accent);
+            flex: 1;
+            margin: 10px 0;
+            min-height: 110px;
+        }
+
+        .word {
+            display: flex;
+            gap: 4px;
+            margin: 3px 8px;
+        }
+
+        .tile {
+            width: 32px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .tile.hidden {
+            background-color: var(--board-tile);
+            color: transparent;
+            box-shadow: inset 0 -3px 0 #cbd5e1;
+        }
+
+        .tile.revealed {
+            background-color: var(--board-tile);
+            color: #0f172a;
+            animation: popIn 0.25s ease;
+        }
+
+        .tile.punctuation {
+            background-color: transparent;
+            color: white;
+            width: 14px;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); }
+            100% { transform: scale(1); }
+        }
+
+        /* Messaggi e Controlli */
+        .status-and-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .status-box {
+            background: #0f172a;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 500;
+            border-left: 4px solid var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .controls button {
+            padding: 7px 12px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        /* Box Soluzione inline */
+        #solve-box {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: #334155;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+
+        #solve-input {
+            padding: 5px 10px;
+            font-size: 14px;
+            width: 260px;
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        /* Tastiera compatta */
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .key-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .key-btn {
+            width: 36px;
+            height: 34px;
+            padding: 0;
+            margin: 0;
+            font-size: 15px;
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .key-btn.vowel {
+            background: #bae6fd;
+        }
+
+        .key-btn:disabled {
+            background: #1e293b;
+            color: #475569;
+            opacity: 0.6;
+        }
+
+        /* Colonna Destra: La Ruota Grafica */
+        .right-panel {
+            width: 440px;
+            flex-shrink: 0;
+            background: var(--panel-bg);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            position: relative;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 390px;
+            height: 390px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Indicatore/Freccia in alto sulla ruota */
+        .wheel-pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 16px solid transparent;
+            border-right: 16px solid transparent;
+            border-top: 30px solid #ef4444;
+            z-index: 10;
+            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.7));
+        }
+
+        canvas#wheel-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 0 8px #0f172a, 0 0 0 11px var(--accent), 0 10px 25px rgba(0,0,0,0.7);
+        }
+
+        .wheel-center-btn {
+            position: absolute;
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fef08a, #eab308);
+            border: 4px solid #0f172a;
+            color: #0f172a;
+            font-weight: 900;
+            font-size: 14px;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        .wheel-center-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            background: radial-gradient(circle, #fef9c3, #facc15);
+        }
+
+        .wheel-center-btn:disabled {
+            background: #475569;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .wheel-last-result {
+            margin-top: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--accent);
+            text-align: center;
+            min-height: 26px;
+        }
+
+        /* Adattamento per tablet e smartphone */
+        button, input, select {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media (max-width: 1100px) {
+            #game-screen {
+                gap: 10px;
+                padding: 10px;
+            }
+
+            .right-panel {
+                width: min(38vw, 360px);
+            }
+
+            .wheel-wrapper {
+                width: min(34vw, 320px);
+                height: min(34vw, 320px);
+            }
+        }
+
+        @media (max-width: 800px) {
+            body {
+                height: auto;
+                min-height: 100dvh;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            header {
+                height: auto;
+                min-height: 46px;
+                padding: 10px 12px;
+                gap: 8px;
+            }
+
+            header h1 {
+                font-size: clamp(14px, 4vw, 20px);
+                letter-spacing: 0.5px;
+            }
+
+            header div {
+                display: none;
+            }
+
+            #setup-screen {
+                width: calc(100% - 24px);
+                max-width: 500px;
+                max-height: none;
+                margin: 12px auto;
+                padding: 24px 18px;
+            }
+
+            #game-screen {
+                height: auto;
+                min-height: calc(100dvh - 46px);
+                flex-direction: column;
+                padding: 8px;
+                gap: 8px;
+            }
+
+            .left-panel,
+            .right-panel {
+                width: 100%;
+                padding: 10px;
+            }
+
+            .left-panel {
+                order: 1;
+            }
+
+            .right-panel {
+                order: 2;
+                min-height: 0;
+            }
+
+            .top-bar {
+                align-items: stretch;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .category-banner {
+                text-align: center;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .players-bar {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .player-card {
+                flex: 1 1 120px;
+                justify-content: center;
+                min-height: 42px;
+                padding: 6px 8px;
+            }
+
+            .board {
+                flex: none;
+                min-height: 130px;
+                margin: 8px 0;
+                padding: 12px 6px;
+                gap: 3px;
+            }
+
+            .word {
+                gap: 3px;
+                margin: 3px 4px;
+            }
+
+            .tile {
+                width: clamp(24px, 7vw, 32px);
+                height: clamp(32px, 9vw, 40px);
+                font-size: clamp(16px, 5vw, 20px);
+            }
+
+            .controls {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .controls button {
+                min-height: 44px;
+                margin: 0;
+                padding: 8px 6px;
+                font-size: 13px;
+            }
+
+            #solve-box {
+                grid-column: 1 / -1;
+                flex-wrap: wrap;
+                justify-content: center;
+                padding: 8px;
+            }
+
+            #solve-input {
+                flex: 1 1 100%;
+                width: 100%;
+                min-height: 44px;
+                font-size: 16px;
+            }
+
+            #solve-box button {
+                flex: 1;
+            }
+
+            .keyboard {
+                padding: 8px 4px;
+                gap: 8px;
+            }
+
+            .key-row {
+                gap: 5px;
+            }
+
+            .key-btn {
+                width: clamp(38px, 11vw, 48px);
+                height: 44px;
+                min-width: 38px;
+                font-size: 16px;
+            }
+
+            .wheel-wrapper {
+                width: min(86vw, 390px);
+                height: min(86vw, 390px);
+            }
+
+            .wheel-center-btn {
+                width: 78px;
+                height: 78px;
+            }
+
+            .wheel-last-result {
+                margin: 12px 0 2px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .status-box {
+                padding: 10px;
+                font-size: 14px;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .controls button {
+                font-size: 14px;
+            }
+
+            .tile {
+                width: 23px;
+                height: 31px;
+                font-size: 15px;
+            }
+
+            .word {
+                margin-left: 2px;
+                margin-right: 2px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎡 La Ruota della Fortuna by Angelo 2026</h1>
+        <div style="font-size: 13px; color: var(--text-muted);">(1-3 Giocatori) by Angelo 2026</div>
+    </header>
+
+    <!-- SCHERMATA INIZIALE -->
+    <div id="setup-screen">
+        <h2 style="margin-bottom: 10px;">Configura la Partita</h2>
+        <div class="setup-group">
+            <label for="num-players">Giocatori:</label>
+            <select id="num-players" onchange="updateNameInputs()">
+                <option value="1">1 Giocatore</option>
+                <option value="2" selected>2 Giocatori</option>
+                <option value="3">3 Giocatori</option>
+            </select>
+        </div>
+        <div id="names-container" class="setup-group"></div>
+        <button onclick="startGame()" style="padding: 10px 24px; font-size: 16px;">Inizia a Giocare</button>
+    </div>
+
+    <!-- SCHERMATA DI GIOCO SPLIT-SCREEN -->
+    <div id="game-screen">
+        <!-- LATO SINISTRO -->
+        <div class="left-panel">
+            <div class="top-bar">
+                <div class="category-banner" id="category-display">CATEGORIA</div>
+                <div class="players-bar" id="players-bar"></div>
+            </div>
+
+            <div class="board" id="board"></div>
+
+            <div class="status-and-controls">
+                <div class="status-box">
+                    <span id="message-display">Benvenuti! Gira la ruota per iniziare.</span>
+                </div>
+
+                <div class="controls">
+                    <button id="btn-spin" onclick="spinWheel()">🎡 Gira la Ruota</button>
+                    <button id="btn-vowel" onclick="enableVowels()" disabled>🔤 Compra Vocale (250 pt)</button>
+                    <button id="btn-solve" class="success" onclick="toggleSolveBox()">💡 Dai la Soluzione</button>
+                    <button class="danger" onclick="nextRound()">⏭️ Nuova Frase</button>
+
+                    <div id="solve-box">
+                        <input type="text" id="solve-input" placeholder="Scrivi la frase completa...">
+                        <button class="success" onclick="checkSolution()">OK</button>
+                        <button class="danger" onclick="toggleSolveBox()">X</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="keyboard">
+                <div class="key-row" id="consonants-row"></div>
+                <div class="key-row" id="vowels-row"></div>
+            </div>
+        </div>
+
+        <!-- LATO DESTRO: LA RUOTA -->
+        <div class="right-panel">
+            <div class="wheel-wrapper">
+                <div class="wheel-pointer"></div>
+                <canvas id="wheel-canvas" width="420" height="420"></canvas>
+                <button class="wheel-center-btn" id="center-spin-btn" onclick="spinWheel()">GIRA</button>
+            </div>
+            <div class="wheel-last-result" id="wheel-result">Pronto a girare!</div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATABASE FRASI ---
+        const PHRASES = [
+    // MODI DI DIRE
+    { category: "MODI DI DIRE", text: "AVERE LA BOTTE PIENA E LA MOGLIE UBRIACA" },
+    { category: "MODI DI DIRE", text: "NON TUTTE LE CIAMBELLE ESCONO COL BUCO" },
+    { category: "MODI DI DIRE", text: "TRA IL DIRE E IL FARE C E DI MEZZO IL MARE" },
+    { category: "MODI DI DIRE", text: "CHI DORME NON PIGLIA PESCI" },
+    { category: "MODI DI DIRE", text: "PRENDERE DUE PICCIONI CON UNA FAVA" },
+    { category: "MODI DI DIRE", text: "ESSERE TRA L INCUDINE E IL MARTELLO" },
+    { category: "MODI DI DIRE", text: "NON VEDERE L ORA DI PARTIRE" },
+    { category: "MODI DI DIRE", text: "GETTARE LA SPUGNA PRIMA DEL TEMPO" },
+    { category: "MODI DI DIRE", text: "CERCARE UN AGO IN UN PAGLIAIO" },
+    { category: "MODI DI DIRE", text: "AVERE LE MANI IN PASTA" },
+    { category: "MODI DI DIRE", text: "ROMPERE IL GHIACCIO CON UNA BATTUTA" },
+    { category: "MODI DI DIRE", text: "FARE DI TUTTA L ERBA UN FASCIO" },
+	{ category: "MODI DI DIRE", text: "A CAVAL DONATO NON SI GUARDA IN BOCCA" },
+    { category: "MODI DI DIRE", text: "IL LUPO PERDE IL PELO MA NON IL VIZIO" },
+    { category: "MODI DI DIRE", text: "CHI LA FA L ASPETTI" },
+    { category: "MODI DI DIRE", text: "OGNI LASCIATA E PERSA" },
+    { category: "MODI DI DIRE", text: "RIDE BENE CHI RIDE ULTIMO" },
+    { category: "MODI DI DIRE", text: "NON DIRE GATTO SE NON CE L HAI NEL SACCO" },
+    { category: "MODI DI DIRE", text: "L ABITO NON FA IL MONACO" },
+    { category: "MODI DI DIRE", text: "CHI VA PIANO VA SANO E VA LONTANO" },
+    { category: "MODI DI DIRE", text: "L ERBA DEL VICINO E SEMPRE PIU VERDE" },
+    { category: "MODI DI DIRE", text: "GALLINA VECCHIA FA BUON BRODO" },
+    { category: "MODI DI DIRE", text: "UNA RONDINE NON FA PRIMAVERA" },
+    { category: "MODI DI DIRE", text: "OCCHIO NON VEDE CUORE NON DUOLE" },
+    { category: "MODI DI DIRE", text: "TUTTO E BENE QUEL CHE FINISCE BENE" },
+    { category: "MODI DI DIRE", text: "IL MATTINO HA L ORO IN BOCCA" },
+    { category: "MODI DI DIRE", text: "TRA I DUE LITIGANTI IL TERZO GODE" },
+    { category: "MODI DI DIRE", text: "CAN CHE ABBAIA NON MORDE" },
+    { category: "MODI DI DIRE", text: "CHI TROVA UN AMICO TROVA UN TESORO" },
+    { category: "MODI DI DIRE", text: "PAESE CHE VAI USANZA CHE TROVI" },
+    { category: "MODI DI DIRE", text: "VOLERE E POTERE" },
+    { category: "MODI DI DIRE", text: "MEGLIO TARDI CHE MAI" },
+
+    // CINEMA
+    { category: "CINEMA", text: "LA VITA E BELLA" },
+    { category: "CINEMA", text: "NUOVO CINEMA PARADISO" },
+    { category: "CINEMA", text: "C ERA UNA VOLTA IN AMERICA" },
+    { category: "CINEMA", text: "IL BUONO IL BRUTTO IL CATTIVO" },
+    { category: "CINEMA", text: "PER UN PUGNO DI DOLLARI" },
+    { category: "CINEMA", text: "LA GRANDE BELLEZZA" },
+    { category: "CINEMA", text: "RITORNO AL FUTURO" },
+    { category: "CINEMA", text: "IL PADRINO PARTE SECONDA" },
+    { category: "CINEMA", text: "IL SIGNORE DEGLI ANELLI" },
+    { category: "CINEMA", text: "COLAZIONE DA TIFFANY" },
+    { category: "CINEMA", text: "LADRI DI BICICLETTE" },
+	{ category: "CINEMA", text: "LA DOLCE VITA" },
+    { category: "CINEMA", text: "OTTO E MEZZO" },
+    { category: "CINEMA", text: "AMICI MIEI" },
+    { category: "CINEMA", text: "PERFETTI SCONOSCIUTI" },
+    { category: "CINEMA", text: "IL POSTINO" },
+    { category: "CINEMA", text: "MEDITERRANEO" },
+    { category: "CINEMA", text: "IL SORPASSO" },
+    { category: "CINEMA", text: "I SOLITI IGNOTI" },
+    { category: "CINEMA", text: "ROMA CITTA APERTA" },
+    { category: "CINEMA", text: "IL GATTOPARDO" },
+    { category: "CINEMA", text: "C ERA UNA VOLTA IL WEST" },
+    { category: "CINEMA", text: "PULP FICTION" },
+    { category: "CINEMA", text: "FORREST GUMP" },
+    { category: "CINEMA", text: "IL GLADIATORE" },
+    { category: "CINEMA", text: "SCHINDLER S LIST" },
+    { category: "CINEMA", text: "INCEPTION" },
+    { category: "CINEMA", text: "IL SILENZIO DEGLI INNOCENTI" },
+    { category: "CINEMA", text: "ARANCIA MECCANICA" },
+    { category: "CINEMA", text: "GUERRE STELLARI" },
+    { category: "CINEMA", text: "INDIANA JONES E I PREDATORI DELL ARCA PERDUTA" },
+
+    // GEOGRAFIA
+    { category: "GEOGRAFIA", text: "TUTTE LE STRADE PORTANO A ROMA" },
+    { category: "GEOGRAFIA", text: "IL MONTE BIANCO E LA VETTA PIU ALTA D ITALIA" },
+    { category: "GEOGRAFIA", text: "IL FIUME PO ATTRAVERSA LA PIANURA PADANA" },
+    { category: "GEOGRAFIA", text: "LA SICILIA E L ISOLA PIU GRANDE DEL MEDITERRANEO" },
+    { category: "GEOGRAFIA", text: "IL LAGO DI GARDA BAGNA TRE REGIONI" },
+    { category: "GEOGRAFIA", text: "VENEZIA E COSTRUITA SU CENTODICIOTTO ISOLE" },
+    { category: "GEOGRAFIA", text: "IL DESERTO DEL SAHARA SI TROVA IN AFRICA" },
+    { category: "GEOGRAFIA", text: "LO STRETTO DI GIBILTERRA SEPARA L EUROPA DALL AFRICA" },
+    { category: "GEOGRAFIA", text: "L EVEREST FA PARTE DELLA CATENA DELL HIMALAYA" },
+    { category: "GEOGRAFIA", text: "IL RIO DELLE AMAZZONI SCORRE IN SUD AMERICA" },
+    { category: "GEOGRAFIA", text: "LA SARDEGNA SI TROVA A OVEST DELLA PENISOLA" },
+	    { category: "GEOGRAFIA", text: "ROMA E LA CAPITALE D ITALIA" },
+    { category: "GEOGRAFIA", text: "IL FIUME TEVERE ATTRAVERSA LA CITTA ETERNA" },
+    { category: "GEOGRAFIA", text: "L ETNA E IL VULCANO ATTIVO PIU ALTO D EUROPA" },
+    { category: "GEOGRAFIA", text: "IL LAGO DI COMO HA LA FORMA DI UNA IPSILON ROVESCIATA" },
+    { category: "GEOGRAFIA", text: "LE DOLOMITI SONO PATRIMONIO DELL UMANITA" },
+    { category: "GEOGRAFIA", text: "LO STRETTO DI MESSINA SEPARA LA SICILIA DALLA CALABRIA" },
+    { category: "GEOGRAFIA", text: "NAPOLI SI AFFACCIA SUL MAR TIRRENO" },
+    { category: "GEOGRAFIA", text: "IL GRAN SASSO SI TROVA IN ABRUZZO" },
+    { category: "GEOGRAFIA", text: "L ISOLA D ELBA FA PARTE DELL ARCIPELAGO TOSCANO" },
+    { category: "GEOGRAFIA", text: "TORINO SI TROVA AI PIEDI DELLE ALPI" },
+    { category: "GEOGRAFIA", text: "IL NILO E IL FIUME PIU LUNGO DEL MONDO" },
+    { category: "GEOGRAFIA", text: "PARIGI E ATTRAVERSATA DAL FIUME SENNA" },
+    { category: "GEOGRAFIA", text: "L ISLANDA E LA TERRA DEL GHIACCIO E DEL FUOCO" },
+    { category: "GEOGRAFIA", text: "IL CANALE DI SUEZ COLLEGA IL MEDITERRANEO AL MAR ROSSO" },
+    { category: "GEOGRAFIA", text: "L OCEANO PACIFICO E IL PIU GRANDE DELLA TERRA" },
+    { category: "GEOGRAFIA", text: "LA GRANDE BARRIERA CORALLINA SI TROVA IN AUSTRALIA" },
+    { category: "GEOGRAFIA", text: "IL MONTE FUJI E IL SIMBOLO DEL GIAPPONE" },
+    { category: "GEOGRAFIA", text: "LE CASCATE DEL NIAGARA SONO TRA STATI UNITI E CANADA" },
+    { category: "GEOGRAFIA", text: "LA GROENLANDIA E L ISOLA PIU GRANDE DEL MONDO" },
+    { category: "GEOGRAFIA", text: "IL DANUBIO ATTRAVERSA DIECI PAESI EUROPEI" },
+
+    // CUCINA ITALIANA
+    { category: "CUCINA ITALIANA", text: "SPAGHETTI ALLA CARBONARA CON GUANCIALE" },
+    { category: "CUCINA ITALIANA", text: "PIZZA MARGHERITA COTTA NEL FORNO A LEGNA" },
+    { category: "CUCINA ITALIANA", text: "RISOTTO ALLO ZAFFERANO ALLA MILANESE" },
+    { category: "CUCINA ITALIANA", text: "LASAGNE AL FORNO CON RAGU ALLA BOLOGNESE" },
+    { category: "CUCINA ITALIANA", text: "TROFIE AL PESTO GENOVESE CON PATATE E FAGIOLINI" },
+    { category: "CUCINA ITALIANA", text: "TIRAMISU CLASSICO CON SAVOIARDI E MASCARPONE" },
+    { category: "CUCINA ITALIANA", text: "CANNOLI SICILIANI RIPIENI DI RICOTTA DOLCE" },
+    { category: "CUCINA ITALIANA", text: "PARMIGIANA DI MELANZANE FRITTE CON BASILICO" },
+    { category: "CUCINA ITALIANA", text: "BUCATINI ALL AMATRICIANA CON PECORINO ROMANO" },
+    { category: "CUCINA ITALIANA", text: "ORECCHIETTE CON LE CIME DI RAPA" },
+    { category: "CUCINA ITALIANA", text: "TORRONE CLASSICO CON MANDORLE E MIELE" },
+	{ category: "CUCINA ITALIANA", text: "TAGLIATELLE FATTE IN CASA AL RAGU DI CINGHIALE" },
+    { category: "CUCINA ITALIANA", text: "FIORENTINA ALLA BRACE COTTA AL SANGUE" },
+    { category: "CUCINA ITALIANA", text: "ARANCINI SICILIANI FRITTI AL RAGU E PISELLI" },
+    { category: "CUCINA ITALIANA", text: "FOCACCIA GENOVESE CON OLIO EXTRAVERGINE DI OLIVA" },
+    { category: "CUCINA ITALIANA", text: "TORTELLINI IN BRODO DI CAPPONE" },
+    { category: "CUCINA ITALIANA", text: "PANETTONE MILANESE CON UVETTA E CANDITI" },
+    { category: "CUCINA ITALIANA", text: "OSSOBUCO ALLA MILANESE CON GREMOLADA" },
+    { category: "CUCINA ITALIANA", text: "GNOCCHI DI PATATE AL POMODORO E BASILICO" },
+    { category: "CUCINA ITALIANA", text: "PANNA COTTA AI FRUTTI DI BOSCO" },
+    { category: "CUCINA ITALIANA", text: "COTOLETTA ALLA MILANESE FRITTA NEL BURRO" },
+    { category: "CUCINA ITALIANA", text: "POLENTA E OSEI DELLA TRADIZIONE BERGAMASCA" },
+    { category: "CUCINA ITALIANA", text: "RIBOLLITA TOSCANA CON CAVOLO NERO E FAGIOLI" },
+    { category: "CUCINA ITALIANA", text: "SFOGLIATELLA NAPOLETANA RICCIA O FROLLA" },
+    { category: "CUCINA ITALIANA", text: "PIADINA ROMAGNOLA CON PROSCIUTTO CRUDO E SQUACQUERONE" },
+    { category: "CUCINA ITALIANA", text: "PASTA ALLA NORMA CON MELANZANE E RICOTTA SALATA" },
+    { category: "CUCINA ITALIANA", text: "CARCIOFI ALLA GIUDIA CROCCANTI E DORATI" },
+    { category: "CUCINA ITALIANA", text: "VITELLO TONNATO CON SALSA DI CAPPERI E TONNO" },
+    { category: "CUCINA ITALIANA", text: "BRUSCHETTA CON POMODORINI FRESCHI E AGLIO" },
+    { category: "CUCINA ITALIANA", text: "PASTIERANAPOLETANA CON GRANO COTTO E FIORI D ARANCIO" },
+    { category: "CUCINA ITALIANA", text: "GELATO ARTIGIANALE AL PISTACCHIO DI BRONTE" },
+
+    // LETTERATURA
+    { category: "LETTERATURA", text: "NEL MEZZO DEL CAMMIN DI NOSTRA VITA" },
+    { category: "LETTERATURA", text: "QUEL RAMO DEL LAGO DI COMO" },
+    { category: "LETTERATURA", text: "SEMPRE CARO MI FU QUEST ERMO COLLE" },
+    { category: "LETTERATURA", text: "AMOR CH A NULLO AMATO AMAR PERDONA" },
+    { category: "LETTERATURA", text: "FATTI NON FOSTE A VIVER COME BRUTI" },
+    { category: "LETTERATURA", text: "IL BARONE RAMPANTE DI ITALO CALVINO" },
+    { category: "LETTERATURA", text: "IL NOME DELLA ROSA DI UMBERTO ECO" },
+    { category: "LETTERATURA", text: "UNO NESSUNO E CENTOMILA" },
+    { category: "LETTERATURA", text: "LA COSCIENZA DI ZENO" },
+    { category: "LETTERATURA", text: "CANTAMI O DIVA DEL PELIDE ACHILLE" },
+    { category: "LETTERATURA", text: "SE QUESTO E UN UOMO" },
+	{ category: "LETTERATURA", text: "I PROMESSI SPOSI DI ALESSANDRO MANZONI" },
+    { category: "LETTERATURA", text: "LA DIVINA COMMEDIA DI DANTE ALIGHIERI" },
+    { category: "LETTERATURA", text: "LE AVVENTURE DI PINOCCHIO DI CARLO COLLODI" },
+    { category: "LETTERATURA", text: "IL FU MATTIA PASCAL DI LUIGI PIRANDELLO" },
+    { category: "LETTERATURA", text: "L INFINITO DI GIACOMO LEOPARDI" },
+    { category: "LETTERATURA", text: "IL DECAMERON DI GIOVANNI BOCCACCIO" },
+    { category: "LETTERATURA", text: "ORLANDO FURIOSO DI LUDOVICO ARIOSTO" },
+    { category: "LETTERATURA", text: "I MALAVOGLIA DI GIOVANNI VERGA" },
+    { category: "LETTERATURA", text: "LE CITTA INVISIBILI DI ITALO CALVINO" },
+    { category: "LETTERATURA", text: "IL PICCOLO PRINCIPE DI ANTOINE DE SAINT EXUPERY" },
+    { category: "LETTERATURA", text: "CENT ANNI DI SOLITUDINE" },
+    { category: "LETTERATURA", text: "DELITTO E CASTIGO DI DOSTOEVSKIJ" },
+    { category: "LETTERATURA", text: "ORGOGLIO E PREGIUDIZIO DI JANE AUSTEN" },
+    { category: "LETTERATURA", text: "DON CHISCIOTTE DELLA MANCIA" },
+    { category: "LETTERATURA", text: "IL CONTE DI MONTECRISTO" },
+    { category: "LETTERATURA", text: "VENTIMILA LEGHE SOTTO I MARI" },
+    { category: "LETTERATURA", text: "IL RITRATTO DI DORIAN GRAY" },
+    { category: "LETTERATURA", text: "ESSERE O NON ESSERE QUESTO E IL PROBLEMA" },
+    { category: "LETTERATURA", text: "IL VECCHIO E IL MARE DI ERNEST HEMINGWAY" },
+    { category: "LETTERATURA", text: "LA FATTORIA DEGLI ANIMALI DI GEORGE ORWELL" },
+
+
+    // SCIENZA
+    { category: "SCIENZA", text: "LA TERRA GIRA INTORNO AL SOLE" },
+    { category: "SCIENZA", text: "L ACQUA BOLLE A CENTO GRADI CENTIGRADI" },
+    { category: "SCIENZA", text: "LA VELOCITA DELLA LUCE NEL VUOTO" },
+    { category: "SCIENZA", text: "LA LEGGE DI GRAVITAZIONE UNIVERSALE" },
+    { category: "SCIENZA", text: "IL DNA CONTIENE IL CODICE GENETICO" },
+    { category: "SCIENZA", text: "LA TAVOLA PERIODICA DEGLI ELEMENTI CHIMICI" },
+    { category: "SCIENZA", text: "LA FOTOSINTESI CLOROFILLIANA DELLE PIANTE" },
+    { category: "SCIENZA", text: "IL SISTEMA SOLARE HA OTTO PIANETI" },
+    { category: "SCIENZA", text: "LA TEORIA DELLA RELATIVITA DI EINSTEIN" },
+    { category: "SCIENZA", text: "L ATOMO E FORMATO DA PROTONI NEUTRONI ED ELETTRONI" },
+    { category: "SCIENZA", text: "IL CUORE POMPA IL SANGUE IN TUTTO IL CORPO" },
+	{ category: "SCIENZA", text: "LA LUNA E L UNICO SATELLITE NATURALE DELLA TERRA" },
+    { category: "SCIENZA", text: "IL DIAMANTE E COMPOSTO DA CARBONIO PURO" },
+    { category: "SCIENZA", text: "IL SUONO VIAGGIA PIU VELOCE NELL ACQUA CHE NELL ARIA" },
+    { category: "SCIENZA", text: "I DINOSAURI SI SONO ESTINTI SESSANTACINQUE MILIONI DI ANNI FA" },
+    { category: "SCIENZA", text: "LA PENICILLINA E STATA SCOPERTA DA ALEXANDER FLEMING" },
+    { category: "SCIENZA", text: "IL CERVELLO UMANO E FORMATO DA MILIARDI DI NEURONI" },
+    { category: "SCIENZA", text: "LA VIA LATTEA E LA NOSTRA GALASSIA" },
+    { category: "SCIENZA", text: "IL FERRO CONDUCE ELETTRICITA E CALORE" },
+    { category: "SCIENZA", text: "LA FORZA DI GRAVITA CI TIENE ANCORATI AL SUOLO" },
+    { category: "SCIENZA", text: "I POLMONI PERMETTONO LA RESPIRAZIONE CELLULARE" },
+    { category: "SCIENZA", text: "IL TERMOMETRO MISURA LA TEMPERATURA DEI CORPI" },
+    { category: "SCIENZA", text: "L OSSIGENO E INDISPENSABILE PER LA VITA SULLA TERRA" },
+    { category: "SCIENZA", text: "GIOVE E IL PIANETA PIU GRANDE DEL SISTEMA SOLARE" },
+    { category: "SCIENZA", text: "IL TELESCOPIO DI GALILEO GALILEI" },
+    { category: "SCIENZA", text: "LA PILA ELETTRICA INVENTATA DA ALESSANDRO VOLTA" },
+    { category: "SCIENZA", text: "IL GHIACCIO GALLEGGIA SULL ACQUA LIQUIDA" },
+    { category: "SCIENZA", text: "I RAGGI ULTRAVIOLETTI PROVENGONO DAL SOLE" },
+    { category: "SCIENZA", text: "LA CLOROFILLA DONA IL COLORE VERDE ALLE FOGLIE" },
+    { category: "SCIENZA", text: "LA CELLULA E L UNITA FONDAMENTALE DEGLI ESSERI VIVENTI" },
+    { category: "SCIENZA", text: "IL MAGNETE ATTIRA I MATERIALI FERROSI" },
+
+    // MUSICA
+    { category: "MUSICA", text: "NEL BLU DIPINTO DI BLU" },
+    { category: "MUSICA", text: "IL FESTIVAL DELLA CANZONE ITALIANA DI SANREMO" },
+    { category: "MUSICA", text: "LA QUINTA SINFONIA DI BEETHOVEN" },
+    { category: "MUSICA", text: "LE QUATTRO STAGIONI DI ANTONIO VIVALDI" },
+    { category: "MUSICA", text: "IL PIANOFORTE HA OTTANTOTTO TASTI" },
+    { category: "MUSICA", text: "NESSUN DORMA DALLA TURANDOT DI PUCCINI" },
+    { category: "MUSICA", text: "LA CHITARRA CLASSICA HA SEI CORDE" },
+    { category: "MUSICA", text: "IL TEATRO ALLA SCALA DI MILANO" },
+    { category: "MUSICA", text: "UNA CANZONE PER TE DI VASCO ROSSI" },
+    { category: "MUSICA", text: "IL BARBIERE DI SIVIGLIA DI ROSSINI" },
+	{ category: "MUSICA", text: "IL VIOLINO STRADIVARI DI CREMONA" },
+    { category: "MUSICA", text: "LA TRAVIATA DI GIUSEPPE VERDI" },
+    { category: "MUSICA", text: "AZZURRO CANTATA DA ADRIANO CELENTANO" },
+    { category: "MUSICA", text: "IL FLauto MAGICO DI WOLFGANG AMADEUS MOZART" },
+    { category: "MUSICA", text: "CARUSO SCRITTA DA LUCIO DALLA" },
+    { category: "MUSICA", text: "IL LAGO DEI CIGNI DI CAJKOVSKIJ" },
+    { category: "MUSICA", text: "CON TE PARTIRO DI ANDREA BOCELLI" },
+	{ category: "MUSICA", text: "LA BOHEME DI GIACOMO PUCCINI" },
+	{ category: "MUSICA", text: "IL PENTAGRAMMA MUSICALE HA CINQUE RIGHE" },
+	{ category: "MUSICA", text: "L INNO DI MAMELI E IL CANTO DEGLI ITALIANI" },
+	{ category: "MUSICA", text: "BOHEMIAN RHAPSODY DEI QUEEN" },
+	{ category: "MUSICA", text: "IMAGINE DI JOHN LENNON" },
+	{ category: "MUSICA", text: "LA BATTERIA E UNO STRUMENTO A PERCUSSIONE" },
+	{ category: "MUSICA", text: "IL SAXOFONO E PROTAGONISTA NELLA MUSICA JAZZ" },
+	{ category: "MUSICA", text: "ARENA DI VERONA TEMPIO DELLA MUSICA LIRICA" },
+	{ category: "MUSICA", text: "ALBA CHIARA DI VASCO ROSSI" },
+	{ category: "MUSICA", text: "L AIDA DI GIUSEPPE VERDI" },
+	{ category: "MUSICA", text: "PER ELISA DI LUDWIG VAN BEETHOVEN" },
+	{ category: "MUSICA", text: "LA VOCE DEL PADRONE DI FRANCO BATTIATO" },
+	{ category: "MUSICA", text: "IL DIRETTORE D ORCHESTRA USA LA BACCHETTA" },
+
+    // SPORT
+    { category: "SPORT", text: "LA PARTITA DI CALCIO DURA NOVANTA MINUTI" },
+    { category: "SPORT", text: "I GIOCHI OLIMPICI SI TENGONO OGNI QUATTRO ANNI" },
+    { category: "SPORT", text: "LA MAGLIA ROSA DEL GIRO D ITALIA" },
+    { category: "SPORT", text: "IL GRAN PREMIO DI FORMULA UNO A MONZA" },
+    { category: "SPORT", text: "LA NAZIONALE ITALIANA DI CALCIO" },
+    { category: "SPORT", text: "IL TORNEO DI TENNIS DI WIMBLEDON" },
+    { category: "SPORT", text: "LA MARATONA MISURA QUARANTADUE CHILOMETRI" },
+    { category: "SPORT", text: "IL CANESTRO DA TRE PUNTI NEL BASKET" },
+    { category: "SPORT", text: "LA SQUADRA DI PALLAVOLO HA SEI GIOCATORI" },
+    { category: "SPORT", text: "IL RECORD DEL MONDO DEI CENTO METRI PIANI" },
+	{ category: "SPORT", text: "LA SCUDERIA FERRARI DI FORMULA UNO" },
+	{ category: "SPORT", text: "IL CAMPIONATO ITALIANO DI SERIE A" },
+	{ category: "SPORT", text: "IL TORNEO DELLE SEI NAZIONI DI RUGBY" },
+	{ category: "SPORT", text: "LA COPPA DEL MONDO FIFA" },
+	{ category: "SPORT", text: "IL ROLAND GARROS SULLA TERRA ROSSA DI PARIGI" },
+	{ category: "SPORT", text: "LA PARTITA DI TENNIS INIZIA DA ZERO A ZERO" },
+	{ category: "SPORT", text: "IL NUOTO A STILE LIBERO E IL PIU VELOCE" },
+	{ category: "SPORT", text: "LA SCHERMA ITALIANA VINCE MOLTE MEDAGLIE OLIMPICHE" },
+	{ category: "SPORT", text: "IL TOUR DE FRANCE IN BICICLETTA" },
+	{ category: "SPORT", text: "IL SALTO IN ALTO CON LA TECNICA FOSBURY" },
+	{ category: "SPORT", text: "LA PALLANUOTO SI GIOCA IN PISCINA" },
+	{ category: "SPORT", text: "IL MOTOMONDIALE SUL CIRCUITO DEL MUGELLO" },
+	{ category: "SPORT", text: "IL TIRO CON L ARCO RICHIEDE GRANDE PRECISIONE" },
+	{ category: "SPORT", text: "LA GARA DEI CENTO METRI FARFALLA" },
+	{ category: "SPORT", text: "IL CANOTTAGGIO SUL FIUME PO" },
+	{ category: "SPORT", text: "LA PALLACANESTRO INVENTATA DA JAMES NAISMITH" },
+	{ category: "SPORT", text: "IL RIGORE NEL CALCIO SI TIRA DA UNDICI METRI" },
+	{ category: "SPORT", text: "LA STAFFETTA QUATTRO PER CENTO METRI" },
+	{ category: "SPORT", text: "IL GOLF SI GIOCA SU UN CAMPO A DICIOTTO BUCHE" },
+	{ category: "SPORT", text: "LA DISCESA LIBERA DELLO SCI ALPINO" },
+
+    // STORIA
+    { category: "STORIA", text: "LA CADUTA DELL IMPERO ROMANO D OCCIDENTE" },
+    { category: "STORIA", text: "CRISTOFORO COLOMBO SCOPRE L AMERICA" },
+    { category: "STORIA", text: "LA RIVOLUZIONE FRANCESE DEL SETTECENTO" },
+    { category: "STORIA", text: "L UNITA D ITALIA NEL MILLEOTTOCENTOSESSANTUNO" },
+    { category: "STORIA", text: "LO SBARCO DELL UOMO SULLA LUNA" },
+    { category: "STORIA", text: "IL RINASCIMENTO ITALIANO A FIRENZE" },
+    { category: "STORIA", text: "LA CADUTA DEL MURO DI BERLINO" },
+    { category: "STORIA", text: "GIULIO CESARE ATTRAVERSA IL RUBICONE" },
+    { category: "STORIA", text: "L INVENZIONE DELLA STAMPA DI GUTENBERG" },
+	{ category: "STORIA", text: "LA NASCITA DELLA REPUBBLICA ITALIANA" },
+	{ category: "STORIA", text: "LA SCOPERTA DELL AMERICA NEL MILLEQUATTROCENTONOVANTADUE" },
+	{ category: "STORIA", text: "L ANTICA CIVILTA DEI GRECI" },
+	{ category: "STORIA", text: "LA COSTRUZIONE DEL COLOSSEO A ROMA" },
+	{ category: "STORIA", text: "LEONARDO DA VINCI GENIO DEL RINASCIMENTO" },
+	{ category: "STORIA", text: "LA SPEDIZIONE DEI MILLE DI GIUSEPPE GARIBALDI" },
+	{ category: "STORIA", text: "L ERUZIONE DEL VESUVIO DISTRUGGE POMPEI" },
+	{ category: "STORIA", text: "NAPOLEONE BONAPARTE IMPERATORE DEI FRANCESI" },
+	{ category: "STORIA", text: "LA GRANDE MURAGLIA CINESE" },
+	{ category: "STORIA", text: "I VIAGGI DI MARCO POLO IN ORIENTE" },
+	{ category: "STORIA", text: "LA FINE DELLA SECONDA GUERRA MONDIALE" },
+	{ category: "STORIA", text: "LA FIRMA DEI TRATTATI DI ROMA" },
+	{ category: "STORIA", text: "L IMPERO DI ALESSANDRO MAGNO" },
+	{ category: "STORIA", text: "LA RIVOLUZIONE INDUSTRIALE IN INGHILTERRA" },
+	{ category: "STORIA", text: "I GLADIATORI DELL ANTICA ROMA" },
+	{ category: "STORIA", text: "LA CAPPELLA SISTINA AFFRESCATA DA MICHELANGELO" },
+	{ category: "STORIA", text: "LA DICHIARAZIONE D INDIPENDENZA AMERICANA" },
+	{ category: "STORIA", text: "IL MEDIOEVO E L EPOCA DEI CASTELLI E DEI CAVALIERI" },
+	{ category: "STORIA", text: "LA SCOPERTA DELLA TOMBA DI TUTANKHAMON" },
+	{ category: "STORIA", text: "GALILEO GALILEI E LA RIVOLUZIONE SCIENTIFICA" },
+    { category: "STORIA", text: "LE ANTICHE PIRAMIDI D EGITTO" },
+	
+	    // GALATEO
+    { category: "GALATEO", text: "NON SI PARLA CON LA BOCCA PIENA" },
+    { category: "GALATEO", text: "IL TOVAGLIOLO VA APPOGGIATO SULLE GINOCCHIA" },
+    { category: "GALATEO", text: "NON SI APPOGGIANO I GOMITI SUL TAVOLO" },
+    { category: "GALATEO", text: "SI LASCIA USCIRE CHI SCENDE PRIMA DI SALIRE" },
+    { category: "GALATEO", text: "LE POSATE SI USANO DALL ESTERNO VERSO L INTERNO" },
+    { category: "GALATEO", text: "NON SI LEGGE IL CELLULARE DURANTE LA CENA" },
+    { category: "GALATEO", text: "LA PUNTUALITA E LA PRIMA FORMA DI RISPETTO" },
+    { category: "GALATEO", text: "SI SALUTA SEMPRE QUANDO SI ENTRA IN UN NEGOZIO" },
+    { category: "GALATEO", text: "IL PANE SI SPEZZA CON LE MANI E NON CON IL COLTELLO" },
+    { category: "GALATEO", text: "NON SI FA RUMORE MENTRE SI BEVE LA MINESTRA" },
+    { category: "GALATEO", text: "SI CEDE IL POSTO AGLI ANZIANI SUI MEZZI PUBBLICI" },
+    { category: "GALATEO", text: "SI BUSSA SEMPRE PRIMA DI ENTRARE IN UNA STANZA" },
+    { category: "GALATEO", text: "IL CALICE DI VINO SI IMPUGNA DALLO STELO" },
+    { category: "GALATEO", text: "NON SI INTERROMPE CHI STA PARLANDO" },
+    { category: "GALATEO", text: "SI RINGRAZIA SEMPRE DOPO AVER RICEVUTO UN REGALO" },
+    { category: "GALATEO", text: "NON SI METTE IL TELEFONO SOPRA LA TAVOLA APPARECCHIATA" },
+    { category: "GALATEO", text: "LA STRETTA DI MANO DEVE ESSERE DECISA MA BREVE" },
+    { category: "GALATEO", text: "SI CHIEDE PERMESSO PRIMA DI PASSARE DAVANTI A QUALCUNO" },
+    { category: "GALATEO", text: "NON SI SBADIGLIA MAI SENZA METTERE LA MANO DAVANTI" },
+    { category: "GALATEO", text: "IL CAPPELLO SI TOGLIE QUANDO SI ENTRA AL CHIUSO" },
+    { category: "GALATEO", text: "SI ASPETTA CHE TUTTI SIANO SERVITI PRIMA DI MANGIARE" },
+    { category: "GALATEO", text: "IL CUCCHIAINO DEL CAFFE NON SI LECCA MAI" },
+    { category: "GALATEO", text: "SI GUARDA NEGLI OCCHI LA PERSONA CHE SI SALUTA" },
+    { category: "GALATEO", text: "NON SI CHIEDE MAI IL PREZZO DI UN REGALO RICEVUTO" },
+    { category: "GALATEO", text: "SI ABBASSA IL TONO DELLA VOCE IN LUOGHI AFFOLLATI" },
+    { category: "GALATEO", text: "IL GIUBBOTTO NON SI APPOGGIA SULLO SCHIENALE DELLA SEDIA" },
+    { category: "GALATEO", text: "LA FORCHETTA VA TENUTA CON LA MANO SINISTRA" },
+    { category: "GALATEO", text: "NON SI FA LA SCARPETTA NEL PIATTO DURANTE UN INVITO FORMALE" },
+    { category: "GALATEO", text: "SI RISPONDE SEMPRE AGLI INVITI CON LARGO ANTICIPO" },
+    { category: "GALATEO", text: "SI TIENE LA PORTA APERTA A CHI SEGUE" },
+    { category: "GALATEO", text: "NON SI MASTICA LA GOMMA MENTRE SI PARLA CON QUALCUNO" },
+    { category: "GALATEO", text: "GLI OCCHIALI DA SOLE SI TOLGONO QUANDO SI SALUTA" },
+    { category: "GALATEO", text: "IL TOVAGLIOLO NON VA MAI PIEGATO A FINE PASTO" },
+    { category: "GALATEO", text: "NON SI INDICANO LE PERSONE CON IL DITO" },
+    { category: "GALATEO", text: "SI PORTA UN OMAGGIO QUANDO SI E INVITATI A CENA" },
+    { category: "GALATEO", text: "IL COLTELLO NON SI PORTA MAI ALLA BOCCA" },
+    { category: "GALATEO", text: "SI CHIEDE SCUSA QUANDO SI COMMETTE UN ERRORE" },
+    { category: "GALATEO", text: "LA BORSA NON VA MAI APPOGGIATA SUL TAVOLO DEL RISTORANTE" },
+    { category: "GALATEO", text: "SI LASCIA PARLARE L OSPITE CON CORTESIA" },
+    { category: "GALATEO", text: "IL BIGLIETTO D AUGURI SI SCRIVE SEMPRE A MANO" },
+	
+	    // PIANTE-FIORI-GIARDINAGGIO
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL GIRASOLE SEGUE SEMPRE IL MOVIMENTO DEL SOLE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LE ROSE HANNO LE SPINE LUNGO IL GAMBO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL POLLICE VERDE DI CHI AMA LE PIANTE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "ANNAFFIARE I FIORI AL TRAMONTO IN ESTATE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA LAVANDA PROFUMATA DELLA PROVENZA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL BONSAI E UN ALBERO IN MINIATURA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LE PIANTE GRASSE TRATTENGONO L ACQUA NELLE FOGLIE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL TULIPANO E IL FIORE SIMBOLO DELL OLANDA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "POTARE GLI ALBERI DA FRUTTO IN INVERNO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL BASILICO FRESCO SUL DAVANZALE DELLA CUCINA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA STELLA DI NATALE CON LE FOGLIE ROSSE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL RINVASO DELLE PIANTE IN PRIMAVERA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA MARGHERITA CON I PETALI BIANCHI E IL CUORE GIALLO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL TERRICCIO UNIVERSALE PER VASI E AIUOLE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA QUERCIA SECOLARE DAL TRONCO ROBUSTO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL GELSOMINO RAMPICANTE PROFUMA LE SERATE ESTIVE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "TAGLIARE L ERBA DEL PRATO CON IL TOSAERBA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "L ORCHIDEA E UNA PIANTA ELEGANTE DA APPARTAMENTO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA MIMOSA FIORISCE NEL MESE DI MARZO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL CONCIME NATURALE PER NUTRIRE IL TERRENO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL PINO MARITTIMO LUNGO LE COSTE ITALIANE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "I GERANI COLORATI SUI BALCONI IN FIORE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL SALICE PIANGENTE CON I RAMI PENDENTI" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LE ERBE AROMATICHE DELL ORTO MEDITERRANEO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA NINFEA GALLEGGIA SULL ACQUA DELLO STAGNO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "SEMINARE I BULBI PRIMA DELL ARRIVO DEL FREDDO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "L ULIVO E L ALBERO SIMBOLO DELLA PACE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA FELCE CRESCE BENE NEI LUOGHI OMBROSI" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL PAPAVERO ROSSO NEI CAMPI DI GRANO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "L Edera RAMPICANTE COPRE I MURI ANTICHI" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA PALA E IL RASTRELLO PER LAVORARE LA TERRA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL CILIEGIO IN FIORE IN PRIMAVERA" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LE FOGLIE SECCHE CADONO IN AUTUNNO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL ROSMARINO E LA SALVIA IN GIARDINO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL CACTUS DEL DESERTO CON LE SUE SPINE" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA SERRA PROTEGGE LE PIANTE DAL GELO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "L ORTENSIA CAMBIA COLORE IN BASE AL TERRENO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "IL PRATO INGLESE SEMPRE VERDE E CURATO" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "LA CAMOMILLA CON I SUOI FIORI PROFUMATI" },
+    { category: "PIANTE FIORI GIARDINAGGIO", text: "I GUANTI DA GIARDINAGGIO PER PROTEGGERE LE MANI" },
+	
+	    // CODICE DELLA STRADA
+    { category: "CODICE DELLA STRADA", text: "ALLACCIARE SEMPRE LE CINTURE DI SICUREZZA" },
+    { category: "CODICE DELLA STRADA", text: "IL SEMAFORO ROSSO IMPONE L ARRESTO DEL VEICOLO" },
+    { category: "CODICE DELLA STRADA", text: "DARE LA PRECEDENZA AI PEDONI SULLE STRISCE" },
+    { category: "CODICE DELLA STRADA", text: "IL LIMITE DI VELOCITA IN AUTOSTRADA E CENTOTRENTA" },
+    { category: "CODICE DELLA STRADA", text: "NON USARE IL TELEFONO CELLULARE ALLA GUIDA" },
+    { category: "CODICE DELLA STRADA", text: "IL CASCO E OBBLIGATORIO IN MOTO E IN SCOOTER" },
+    { category: "CODICE DELLA STRADA", text: "MANTENERE SEMPRE LA DISTANZA DI SICUREZZA" },
+    { category: "CODICE DELLA STRADA", text: "IL CARTELLO DI STOP HA FORMA OTTAGONALE" },
+    { category: "CODICE DELLA STRADA", text: "VIETATO IL SORPASSO IN PROSSIMITA DI UNA CURVA" },
+    { category: "CODICE DELLA STRADA", text: "INSERIRE LA FRECCIA PRIMA DI CAMBIARE CORSIA" },
+    { category: "CODICE DELLA STRADA", text: "LE LUCI ANABBAGLIANTI SONO OBBLIGATORIE FUORI DAI CENTRI ABITATI" },
+    { category: "CODICE DELLA STRADA", text: "IL TRIANGOLO MOBILE VA POSIZIONATO IN CASO DI GUASTO" },
+    { category: "CODICE DELLA STRADA", text: "DIVIETO DI SOSTA DAVANTI AL PASSO CARRABILE" },
+    { category: "CODICE DELLA STRADA", text: "LA PATENTE A PUNTI PREMIA CHI GUIDA CON PRUDENZA" },
+    { category: "CODICE DELLA STRADA", text: "MODERARE LA VELOCITA IN CASO DI PIOGGIA O NEBBIA" },
+    { category: "CODICE DELLA STRADA", text: "CHI GUIDA NON DEVE MAI ASSUMERE ALCOLICI" },
+    { category: "CODICE DELLA STRADA", text: "LA CORSIA DI EMERGENZA DEVE RESTARE SEMPRE LIBERA" },
+    { category: "CODICE DELLA STRADA", text: "IL GIUBBOTTO CATARIFRANGENTE VA INDOSSATO PRIMA DI SCENDERE" },
+    { category: "CODICE DELLA STRADA", text: "I SEGGIOLINI OMOLOGATI PROTEGGONO I BAMBINI IN AUTO" },
+    { category: "CODICE DELLA STRADA", text: "IN ROTATORIA SI DA LA PRECEDENZA A CHI E GIA DENTRO" },
+    { category: "CODICE DELLA STRADA", text: "IL LIMITE NEI CENTRI URBANI E DI CINQUANTA CHILOMETRI ORARI" },
+    { category: "CODICE DELLA STRADA", text: "VIETATO INFRANGERE IL DIVIETO DI ACCESSO" },
+    { category: "CODICE DELLA STRADA", text: "LA REVISIONE PERIODICA DELL AUTO E OBBLIGATORIA" },
+    { category: "CODICE DELLA STRADA", text: "IL PASSAGGIO A LIVELLO CON LE BARRIERE ABBASSATE" },
+    { category: "CODICE DELLA STRADA", text: "CIRCOLARE SEMPRE SUL MARGINE DESTRO DELLA CARREGGIATA" },
+    { category: "CODICE DELLA STRADA", text: "IL PARCHEGGIO SULLE STRISCE BLU E A PAGAMENTO" },
+    { category: "CODICE DELLA STRADA", text: "LE CATENE DA NEVE O GLI PNEUMATICI INVERNALI" },
+    { category: "CODICE DELLA STRADA", text: "NON INVADERE LA CORSIA OPPOSTA CON LINEA CONTINUA" },
+    { category: "CODICE DELLA STRADA", text: "IL SEMAFORO VERDE CONSENTE IL PASSAGGIO CON PRUDENZA" },
+    { category: "CODICE DELLA STRADA", text: "DARE PRECEDENZA AI MEZZI DI SOCCORSO CON SIRENA" },
+    { category: "CODICE DELLA STRADA", text: "LA ZONA A TRAFFICO LIMITATO HA VARCHI ELETTRONICI" },
+    { category: "CODICE DELLA STRADA", text: "TENERE ENTRAMBE LE MANI SUL VOLANTE DURANTE LA MARCIA" },
+    { category: "CODICE DELLA STRADA", text: "IL SEGNALE DI PERICOLO HA LA FORMA DI UN TRIANGOLO" },
+    { category: "CODICE DELLA STRADA", text: "NON PARCHEGGIARE MAI IN DOPPIA FILA" },
+    { category: "CODICE DELLA STRADA", text: "CONTROLLARE LA PRESSIONE DELLE GOMME PRIMA DI UN VIAGGIO" },
+    { category: "CODICE DELLA STRADA", text: "LA PISTA CICLABILE E RISERVATA ALLE BICICLETTE" },
+    { category: "CODICE DELLA STRADA", text: "IL FOGLIO ROSA PERMETTE DI ESERCITARSI ALLA GUIDA" },
+    { category: "CODICE DELLA STRADA", text: "RALLENTARE IN PROSSIMITA DELLE SCUOLE E DEI DOSSI" },
+    { category: "CODICE DELLA STRADA", text: "IL TUTOR CALCOLA LA VELOCITA MEDIA IN AUTOSTRADA" },
+    { category: "CODICE DELLA STRADA", text: "IL CLACSON VA USATO SOLO IN CASO DI PERICOLO IMMEDIATO" }
+
+
+
+];
+
+        const WHEEL_SLICES = [
+            { value: 100, label: '100', color: '#2563eb', text: '#ffffff' },
+            { value: 150, label: '150', color: '#16a34a', text: '#ffffff' },
+            { value: 200, label: '200', color: '#dc2626', text: '#ffffff' },
+            { value: 250, label: '250', color: '#ca8a04', text: '#ffffff' },
+            { value: 300, label: '300', color: '#9333ea', text: '#ffffff' },
+            { value: 'PASSA', label: 'PASSA', color: '#475569', text: '#ffffff' },
+            { value: 350, label: '350', color: '#0891b2', text: '#ffffff' },
+            { value: 400, label: '400', color: '#ea580c', text: '#ffffff' },
+            { value: 450, label: '450', color: '#65a30d', text: '#ffffff' },
+            { value: 500, label: '500', color: '#0f766e', text: '#ffffff' },
+            { value: 100, label: '100', color: '#2563eb', text: '#ffffff' },
+            { value: 150, label: '150', color: '#16a34a', text: '#ffffff' },
+            { value: 'BANCAROTTA', label: 'BANCAROTTA', color: '#111827', text: '#fef08a' },
+            { value: 200, label: '200', color: '#dc2626', text: '#ffffff' },
+            { value: 250, label: '250', color: '#ca8a04', text: '#ffffff' },
+            { value: 300, label: '300', color: '#9333ea', text: '#ffffff' },
+            { value: 350, label: '350', color: '#0891b2', text: '#ffffff' },
+            { value: 400, label: '400', color: '#ea580c', text: '#ffffff' },
+            { value: 450, label: '450', color: '#65a30d', text: '#ffffff' },
+            { value: 'PASSA', label: 'PASSA', color: '#475569', text: '#ffffff' },
+            { value: 500, label: '500', color: '#0f766e', text: '#ffffff' },
+            { value: 100, label: '100', color: '#2563eb', text: '#ffffff' },
+            { value: 150, label: '150', color: '#16a34a', text: '#ffffff' },
+            { value: 200, label: '200', color: '#dc2626', text: '#ffffff' }
+        ];
+
+        const VOWELS = ['A', 'E', 'I', 'O', 'U'];
+        const CONSONANTS = ['B', 'C', 'D', 'F', 'G', 'H', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'Z'];
+        const VOWEL_COST = 250;
+
+        // --- STATO DEL GIOCO ---
+        let players = [];
+        let currentPlayerIdx = 0;
+        let currentPhrase = {};
+        let revealedLetters = new Set();
+        let usedLetters = new Set();
+        let currentSpinValue = 0;
+        let gameState = 'SPIN';
+        let usedPhraseIndices = [];
+
+        // --- VARIABILI RUOTA GRAFICA ---
+        const canvas = document.getElementById('wheel-canvas');
+        const ctx = canvas.getContext('2d');
+        let currentRotation = 0;
+        let isSpinning = false;
+        let wheelAudioContext = null;
+        let lastSoundSlice = 0;
+
+        function playWheelTick() {
+            if (!wheelAudioContext) {
+                wheelAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            const now = wheelAudioContext.currentTime;
+            const oscillator = wheelAudioContext.createOscillator();
+            const gain = wheelAudioContext.createGain();
+            oscillator.type = 'triangle';
+            oscillator.frequency.setValueAtTime(1150, now);
+            oscillator.frequency.exponentialRampToValueAtTime(430, now + 0.045);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+            oscillator.connect(gain);
+            gain.connect(wheelAudioContext.destination);
+            oscillator.start(now);
+            oscillator.stop(now + 0.075);
+        }
+
+        function playLetterReveal(count) {
+            if (!wheelAudioContext) {
+                wheelAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (wheelAudioContext.state === 'suspended') wheelAudioContext.resume();
+
+            const startTime = wheelAudioContext.currentTime;
+            for (let i = 0; i < count; i++) {
+                const noteTime = startTime + i * 0.12;
+                const oscillator = wheelAudioContext.createOscillator();
+                const gain = wheelAudioContext.createGain();
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(880, noteTime);
+                gain.gain.setValueAtTime(0.0001, noteTime);
+                gain.gain.exponentialRampToValueAtTime(0.12, noteTime + 0.006);
+                gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + 0.11);
+                oscillator.connect(gain);
+                gain.connect(wheelAudioContext.destination);
+                oscillator.start(noteTime);
+                oscillator.stop(noteTime + 0.12);
+            }
+        }
+
+        function drawWheel() {
+            const numSlices = WHEEL_SLICES.length;
+            const arc = (2 * Math.PI) / numSlices;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = centerX - 4;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < numSlices; i++) {
+                const slice = WHEEL_SLICES[i];
+                const startAngle = currentRotation + i * arc;
+                const endAngle = startAngle + arc;
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = slice.color;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + arc / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = slice.text;
+                ctx.font = slice.label.length > 5 ? "bold 13px sans-serif" : "bold 18px sans-serif";
+                ctx.fillText(slice.label, radius - 16, 6);
+                ctx.restore();
+            }
+        }
+
+        // --- INIZIALIZZAZIONE SETUP ---
+        function updateNameInputs() {
+            const count = document.getElementById('num-players').value;
+            const container = document.getElementById('names-container');
+            container.innerHTML = '';
+            for (let i = 1; i <= count; i++) {
+                container.innerHTML += `<input type="text" id="p-name-${i}" placeholder="Nome Giocatore ${i}" value="Giocatore ${i}"><br>`;
+            }
+        }
+        updateNameInputs();
+
+        function startGame() {
+            const count = document.getElementById('num-players').value;
+            players = [];
+            for (let i = 1; i <= count; i++) {
+                const nameInput = document.getElementById(`p-name-${i}`).value.trim();
+                players.push({
+                    name: nameInput || `Giocatore ${i}`,
+                    score: 0
+                });
+            }
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'flex';
+            buildKeyboard();
+            drawWheel();
+            nextRound();
+        }
+
+        // --- GESTIONE ROUND E TABELLONE ---
+        function nextRound() {
+            if (isSpinning) return;
+            if (usedPhraseIndices.length === PHRASES.length) {
+                usedPhraseIndices = [];
+            }
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * PHRASES.length);
+            } while (usedPhraseIndices.includes(idx));
+
+            usedPhraseIndices.push(idx);
+            currentPhrase = PHRASES[idx];
+            revealedLetters.clear();
+            usedLetters.clear();
+
+            document.getElementById('category-display').innerText = currentPhrase.category;
+            document.getElementById('wheel-result').innerText = 'Gira la ruota!';
+            document.getElementById('solve-box').style.display = 'none';
+
+            renderBoard();
+            updatePlayersUI();
+            setTurnState('SPIN');
+            setMessage(`Tocca a ${players[currentPlayerIdx].name}! Gira la ruota.`);
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            const words = currentPhrase.text.split(' ');
+
+            words.forEach(word => {
+                const wordDiv = document.createElement('div');
+                wordDiv.className = 'word';
+
+                for (let char of word) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    if (/[A-Z]/.test(char)) {
+                        if (revealedLetters.has(char)) {
+                            tile.classList.add('revealed');
+                            tile.innerText = char;
+                        } else {
+                            tile.classList.add('hidden');
+                        }
+                    } else {
+                        tile.classList.add('punctuation');
+                        tile.innerText = char;
+                    }
+                    wordDiv.appendChild(tile);
+                }
+                board.appendChild(wordDiv);
+            });
+        }
+
+        function updatePlayersUI() {
+            const bar = document.getElementById('players-bar');
+            bar.innerHTML = '';
+            players.forEach((p, idx) => {
+                const card = document.createElement('div');
+                card.className = `player-card ${idx === currentPlayerIdx ? 'active' : ''}`;
+                card.innerHTML = `<span class="player-name">${p.name}:</span> <span class="player-score">${p.score} pt</span>`;
+                bar.appendChild(card);
+            });
+        }
+
+        // --- TASTIERA E STATI ---
+        function buildKeyboard() {
+            const cRow = document.getElementById('consonants-row');
+            const vRow = document.getElementById('vowels-row');
+            cRow.innerHTML = '';
+            vRow.innerHTML = '';
+
+            CONSONANTS.forEach(letter => {
+                const btn = document.createElement('button');
+                btn.className = 'key-btn';
+                btn.id = `key-${letter}`;
+                btn.innerText = letter;
+                btn.onclick = () => guessLetter(letter, false);
+                cRow.appendChild(btn);
+            });
+
+            VOWELS.forEach(letter => {
+                const btn = document.createElement('button');
+                btn.className = 'key-btn vowel';
+                btn.id = `key-${letter}`;
+                btn.innerText = letter;
+                btn.onclick = () => guessLetter(letter, true);
+                vRow.appendChild(btn);
+            });
+        }
+
+        function setTurnState(state) {
+            gameState = state;
+            const player = players[currentPlayerIdx];
+            const btnSpin = document.getElementById('btn-spin');
+            const centerSpinBtn = document.getElementById('center-spin-btn');
+            const btnVowel = document.getElementById('btn-vowel');
+            const btnSolve = document.getElementById('btn-solve');
+
+            document.querySelectorAll('.key-btn').forEach(b => b.disabled = true);
+
+            if (state === 'SPIN') {
+                btnSpin.disabled = false;
+                centerSpinBtn.disabled = false;
+                btnSolve.disabled = false;
+                const unusedVowels = VOWELS.filter(v => !usedLetters.has(v));
+                btnVowel.disabled = !(player.score >= VOWEL_COST && unusedVowels.length > 0);
+            }
+            else if (state === 'GUESS_CONSONANT') {
+                btnSpin.disabled = true;
+                centerSpinBtn.disabled = true;
+                btnVowel.disabled = true;
+                btnSolve.disabled = true;
+                CONSONANTS.forEach(c => {
+                    if (!usedLetters.has(c)) {
+                        document.getElementById(`key-${c}`).disabled = false;
+                    }
+                });
+            }
+            else if (state === 'GUESS_VOWEL') {
+                btnSpin.disabled = true;
+                centerSpinBtn.disabled = true;
+                btnVowel.disabled = true;
+                btnSolve.disabled = true;
+                VOWELS.forEach(v => {
+                    if (!usedLetters.has(v)) {
+                        document.getElementById(`key-${v}`).disabled = false;
+                    }
+                });
+            }
+            else if (state === 'ROUND_OVER' || state === 'SPINNING') {
+                btnSpin.disabled = true;
+                centerSpinBtn.disabled = true;
+                btnVowel.disabled = true;
+                btnSolve.disabled = true;
+            }
+        }
+
+        function setMessage(msg) {
+            document.getElementById('message-display').innerText = msg;
+        }
+
+        // --- ANIMAZIONE E RISOLUZIONE RUOTA ---
+        function spinWheel() {
+            if (isSpinning || gameState !== 'SPIN') return;
+            isSpinning = true;
+            setTurnState('SPINNING');
+            document.getElementById('solve-box').style.display = 'none';
+            document.getElementById('wheel-result').innerText = 'La ruota gira...';
+
+            const spinDuration = 3200;
+            const sliceAngle = (2 * Math.PI) / WHEEL_SLICES.length;
+            const extraSpins = (5 + Math.random() * 4) * 2 * Math.PI;
+            const startRotation = currentRotation;
+            const targetRotation = startRotation + extraSpins;
+            const startTime = performance.now();
+            lastSoundSlice = Math.floor(startRotation / sliceAngle);
+            if (wheelAudioContext && wheelAudioContext.state === 'suspended') wheelAudioContext.resume();
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                currentRotation = startRotation + (targetRotation - startRotation) * easeOut;
+                drawWheel();
+                const soundSlice = Math.floor(currentRotation / sliceAngle);
+                if (soundSlice !== lastSoundSlice) {
+                    lastSoundSlice = soundSlice;
+                    playWheelTick();
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    currentRotation = currentRotation % (2 * Math.PI);
+                    const landedSlice = getLandedSlice();
+                    resolveSpin(landedSlice);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function getLandedSlice() {
+            const numSlices = WHEEL_SLICES.length;
+            const arc = (2 * Math.PI) / numSlices;
+            const pointerAngle = (3 * Math.PI) / 2;
+            const relativeAngle = (pointerAngle - currentRotation + 2 * Math.PI) % (2 * Math.PI);
+            const sliceIndex = Math.floor(relativeAngle / arc) % numSlices;
+            return WHEEL_SLICES[sliceIndex];
+        }
+
+        function resolveSpin(slice) {
+            const player = players[currentPlayerIdx];
+            const wheelResultEl = document.getElementById('wheel-result');
+
+            if (slice.value === "BANCAROTTA") {
+                wheelResultEl.innerText = "💥 BANCAROTTA!";
+                player.score = 0;
+                updatePlayersUI();
+                setMessage(`💥 BANCAROTTA! ${player.name} perde tutto il punteggio del round!`);
+                passTurn();
+            } else if (slice.value === "PASSA") {
+                wheelResultEl.innerText = "⏭️ PASSA IL TURNO";
+                setMessage(`⏭️ PASSA! ${player.name} cede il turno.`);
+                passTurn();
+            } else {
+                currentSpinValue = slice.value;
+                wheelResultEl.innerText = `💰 ${slice.value} PUNTI`;
+                setMessage(`Hai fatto ${slice.value} punti! Scegli una CONSONANTE.`);
+                setTurnState('GUESS_CONSONANT');
+            }
+        }
+
+        function enableVowels() {
+            const player = players[currentPlayerIdx];
+            if (player.score >= VOWEL_COST) {
+                player.score -= VOWEL_COST;
+                updatePlayersUI();
+                setMessage(`${player.name} spende ${VOWEL_COST} punti. Scegli una VOCALE.`);
+                setTurnState('GUESS_VOWEL');
+            }
+        }
+
+        function guessLetter(letter, isVowel) {
+            usedLetters.add(letter);
+            const occurrences = currentPhrase.text.split(letter).length - 1;
+            const player = players[currentPlayerIdx];
+
+            if (occurrences > 0) {
+                revealedLetters.add(letter);
+                playLetterReveal(occurrences);
+                renderBoard();
+
+                if (!isVowel) {
+                    const earned = currentSpinValue * occurrences;
+                    player.score += earned;
+                    updatePlayersUI();
+                    setMessage(`Ottimo! Ci sono ${occurrences} "${letter}". ${player.name} guadagna ${earned} punti!`);
+                } else {
+                    setMessage(`Bene! Ci sono ${occurrences} "${letter}". Tocca ancora a ${player.name}.`);
+                }
+
+                if (checkAllRevealed()) {
+                    winRound();
+                } else {
+                    setTurnState('SPIN');
+                }
+            } else {
+                setMessage(`Peccato! La lettera "${letter}" non c'è.`);
+                passTurn();
+            }
+        }
+
+        function passTurn() {
+            if (players.length > 1) {
+                currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+                updatePlayersUI();
+                setTimeout(() => {
+                    setMessage(`Tocca a ${players[currentPlayerIdx].name}! Gira la ruota.`);
+                    setTurnState('SPIN');
+                }, 1400);
+            } else {
+                setTimeout(() => {
+                    setMessage(`Tocca ancora a ${players[0].name}! Gira la ruota.`);
+                    setTurnState('SPIN');
+                }, 1400);
+            }
+        }
+
+        function toggleSolveBox() {
+            const box = document.getElementById('solve-box');
+            const input = document.getElementById('solve-input');
+            if (box.style.display === 'none' || box.style.display === '') {
+                box.style.display = 'flex';
+                input.value = '';
+                input.focus();
+            } else {
+                box.style.display = 'none';
+            }
+        }
+
+        function checkSolution() {
+            const guess = document.getElementById('solve-input').value.trim().toUpperCase();
+            const cleanGuess = guess.replace(/[^A-Z]/g, '');
+            const cleanTarget = currentPhrase.text.replace(/[^A-Z]/g, '');
+
+            toggleSolveBox();
+
+            if (cleanGuess === cleanTarget) {
+                const newlyRevealed = [...currentPhrase.text].filter(
+                    char => /[A-Z]/.test(char) && !revealedLetters.has(char)
+                ).length;
+                for (let char of currentPhrase.text) {
+                    if (/[A-Z]/.test(char)) revealedLetters.add(char);
+                }
+                playLetterReveal(newlyRevealed);
+                renderBoard();
+                winRound();
+            } else {
+                setMessage(`❌ Soluzione errata per ${players[currentPlayerIdx].name}!`);
+                passTurn();
+            }
+        }
+
+        function checkAllRevealed() {
+            for (let char of currentPhrase.text) {
+                if (/[A-Z]/.test(char) && !revealedLetters.has(char)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function winRound() {
+            const player = players[currentPlayerIdx];
+            if (player.score === 0) {
+                player.score = 500;
+                updatePlayersUI();
+            }
+            setMessage(`🎉 COMPLIMENTI! ${player.name} ha indovinato la frase e vince il round con ${player.score} punti!`);
+            setTurnState('ROUND_OVER');
+        }
+    </script>
+</body>
+</html>
