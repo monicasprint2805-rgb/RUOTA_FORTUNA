@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruota della Fortuna - 2 Smartphone</title>
+    <script src="https://unpkg.com"></script>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: sans-serif; background: #111; color: white; }
+        #barra-online {
+            background: #1a237e; padding: 8px 12px; display: flex; justify-content: space-between;
+            align-items: center; border-bottom: 2px solid #ffd600; font-size: 13px; flex-wrap: wrap; gap: 5px;
+        }
+        input, button { padding: 6px 10px; border-radius: 5px; border: none; font-weight: bold; font-size: 13px; }
+        button { background: #ffd600; color: #1a237e; cursor: pointer; }
+        iframe { width: 100%; height: calc(100vh - 50px); border: none; }
+        #stato { color: #69f0ae; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="barra-online">
+    <div id="setup">
+        Codice: <input type="text" id="stanza" placeholder="Es. 1234" style="width: 65px; text-transform: uppercase;">
+        <button onclick="creaStanza()">1. Crea (G1)</button>
+        <button onclick="entraStanza()">2. Entra (G2)</button>
+    </div>
+    <div id="stato">Inserisci un codice uguale su entrambi i telefoni</div>
+</div>
+
+<!-- Carica il tuo gioco originale -->
+<iframe id="giocoFrame" src="index.html"></iframe>
+
+<script>
+    let peer = null;
+    let conn = null;
+    const statoDiv = document.getElementById("stato");
+
+    function avviaSincronizzazione() {
+        const frame = document.getElementById("giocoFrame").contentWindow;
+
+        // Invia all'altro telefono ogni pulsante cliccato
+        frame.document.addEventListener("click", (e) => {
+            if (e.isTrusted && e.target.tagName === "BUTTON" && conn && conn.open) {
+                conn.send({
+                    testo: e.target.innerText,
+                    id: e.target.id || ""
+                });
+            }
+        });
+
+        // Riceve il clic dall'altro telefono e lo preme sullo schermo
+        conn.on("data", (dati) => {
+            const bottoni = Array.from(frame.document.querySelectorAll("button"));
+            const target = bottoni.find(b => (dati.id && b.id === dati.id) || b.innerText === dati.testo);
+            if (target) target.click();
+        });
+    }
+
+    // Giocatore 1: Crea la stanza
+    function creaStanza() {
+        const codice = document.getElementById("stanza").value.trim().toUpperCase();
+        if (!codice) return alert("Scrivi un codice!");
+        
+        statoDiv.textContent = "⏳ Attendo Giocatore 2...";
+        peer = new Peer("RUOTA-ANGELO-" + codice);
+
+        peer.on("open", () => {
+            document.getElementById("setup").style.display = "none";
+            statoDiv.textContent = "🟢 Stanza " + codice + " pronta! Attendo G2...";
+        });
+
+        peer.on("connection", (connection) => {
+            conn = connection;
+            statoDiv.textContent = "✅ Connesso con Giocatore 2!";
+            avviaSincronizzazione();
+        });
+
+        peer.on("error", (err) => {
+            statoDiv.textContent = "❌ Errore o codice già in uso. Cambia codice.";
+        });
+    }
+
+    // Giocatore 2: Si unisce alla stanza
+    function entraStanza() {
+        const codice = document.getElementById("stanza").value.trim().toUpperCase();
+        if (!codice) return alert("Scrivi il codice creato da G1!");
+
+        statoDiv.textContent = "⏳ Connessione in corso...";
+        peer = new Peer();
+
+        peer.on("open", () => {
+            conn = peer.connect("RUOTA-ANGELO-" + codice);
+            conn.on("open", () => {
+                document.getElementById("setup").style.display = "none";
+                statoDiv.textContent = "✅ Connesso con Giocatore 1!";
+                avviaSincronizzazione();
+            });
+        });
+
+        peer.on("error", () => {
+            statoDiv.textContent = "❌ Stanza non trovata. Controlla il codice.";
+        });
+    }
+</script>
+</body>
+</html>
